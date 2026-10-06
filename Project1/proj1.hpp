@@ -24,18 +24,18 @@ using op_strings = std::array<std::string_view, 8>;
 // ============ Constants ============
 
 // RISC-V opcode values
-namespace opcode {
+enum class opcode_t : inst_t {
     // using 0b literal for better readability
-    constexpr inst_t lui{0b0110111};
-    constexpr inst_t auipc{0b0010111};
-    constexpr inst_t jal{0b1101111};
-    constexpr inst_t jalr{0b1100111};
-    constexpr inst_t branch{0b1100011};
-    constexpr inst_t load{0b0000011};
-    constexpr inst_t store{0b0100011};
-    constexpr inst_t op_imm{0b0010011};
-    constexpr inst_t op{0b0110011};
-}
+    lui = 0b0110111,
+    auipc = 0b0010111,
+    jal = 0b1101111,
+    jalr = 0b1100111,
+    branch = 0b1100011,
+    load = 0b0000011,
+    store = 0b0100011,
+    op_imm = 0b0010011,
+    op = 0b0110011
+};
 
 // constexpr arrays
 namespace {
@@ -85,15 +85,15 @@ constexpr inst_t extract(inst_t inst) {
 }
 
 // extract the immediate value from the instruction
-template <inst_t op>
+template <opcode_t op>
 constexpr int32_t extract_imm(inst_t inst) {
-    static_assert(op == opcode::branch || op == opcode::jal || op == opcode::store);
+    static_assert(op == opcode_t::branch || op == opcode_t::jal || op == opcode_t::store);
 
-    if constexpr (op == opcode::branch) {
+    if constexpr (op == opcode_t::branch) {
         inst_t imm_b{(extract<31, 31>(inst) << 12) | (extract<7, 7>(inst) << 11) | (extract<30, 25>(inst) << 5) | (extract<11, 8>(inst) << 1)};
         return sign_extend<13>(imm_b);
     }
-    else if constexpr (op == opcode::jal) {
+    else if constexpr (op == opcode_t::jal) {
         inst_t imm_j = (extract<31, 31>(inst) << 20) | (extract<19, 12>(inst) << 12) | (extract<20, 20>(inst) << 11) | (extract<30, 21>(inst) << 1);
         return sign_extend<21>(imm_j);
     }
