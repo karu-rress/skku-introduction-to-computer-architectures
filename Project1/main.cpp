@@ -84,8 +84,9 @@ optional<string> decode(inst_t inst) {
         inst_t rs1{extract<19, 15>(inst)};
         int32_t imm{sign_extend<12>(extract<31, 20>(inst))};
 
-        string_view opr;
         if (opcode == op_imm) {
+            string_view opr{i_ops[funct3]};
+
             // Check for shift instructions (funct == 0b001 or 0b101)
             if (funct3 == 0b001) { // slli
                 if (inst_t funct7{extract<31, 25>(inst)}; funct7 != 0b0000000) [[unlikely]]
@@ -94,19 +95,17 @@ optional<string> decode(inst_t inst) {
                 imm = extract<24, 20>(inst); // lower imm is shamt
             }
             else if (funct3 == 0b101) { // srli / srai
-                if (inst_t funct7{extract<31, 25>(inst)}; funct7 == 0b0000000)
-                    opr = "srli";
-                else if (funct7 == 0b0100000)
+                if (inst_t funct7{extract<31, 25>(inst)}; funct7 == 0b0100000)
                     opr = "srai";
-                else [[unlikely]]
-                    break; // Invalid instruction
+                else if (funct7 != 0b0000000) [[unlikely]]
+                    break; // Neither srai nor srli, invalid.
 
                 imm = extract<24, 20>(inst); // lower imm is shamt
             }
-            return format("{} x{}, x{}, {}", i_ops[funct3], rd, rs1, imm);
+            return format("{} x{}, x{}, {}", opr, rd, rs1, imm);
         }
         else if (opcode == load) {
-            if (opr = load_ops[funct3]; !opr.empty()) [[likely]]
+            if (auto opr = load_ops[funct3]; !opr.empty()) [[likely]]
                 return format("{} x{}, {}(x{})", opr, rd, imm, rs1);
         }
         else if (opcode == jalr) {
