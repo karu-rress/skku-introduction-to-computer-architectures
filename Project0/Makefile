@@ -1,10 +1,11 @@
 # Makefile for Project 0
+
 CXX = g++
 CXXFLAGS = -std=c++20 -Wall -Wextra
 
 SRCS = main.cpp
 
-TARGET = proj0
+TARGET = riscv-sim
 
 OBJS := $(patsubst %.cpp,%.o,$(SRCS))
 

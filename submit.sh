@@ -1,5 +1,11 @@
 #!/bin/bash
-# Submission script for SWE3005
+
+: << 'COMMENT'
+
+Submission script for SWE3005
+
+COMMENT
+
 
 # Usage function
 usage() {

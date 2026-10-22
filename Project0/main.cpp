@@ -1,3 +1,14 @@
+/**
+ *
+ * SWE3005
+ * Introduction to Computer Architectures
+ *
+ * Project 0: RISC-V Disassembler (Sample)
+ *
+ * @file main.cpp
+ *
+ */
+
 #include <iostream>
 
 using namespace std;
