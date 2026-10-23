@@ -18,9 +18,11 @@
 
 // ============== Macros =============
 #ifdef DEBUG
+#include <iostream>
 #include <source_location>
+#include <string_view>
 #warning "NOTE: DEBUG mode is enabled."
-void DEBUG_PRINT(std::string_view msg, std::source_location loc = std::source_location::current()) {
+inline void DEBUG_PRINT(std::string_view msg, std::source_location loc = std::source_location::current()) {
     std::cerr << "[" << loc.file_name() << ":" << loc.line() << "] " << msg << std::endl;
 }
 #else

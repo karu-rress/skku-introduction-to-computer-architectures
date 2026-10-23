@@ -21,7 +21,7 @@ using namespace std;
 // ================== CPU ==================
 
 void CPU::dump_registers() const {
-    for (int i{0}; i < regs.size(); i++) {
+    for (size_t i{0}; i < regs.size(); i++) {
         cout << format("x{}: 0x{:08x}", i, regs[i]) << endl;
     }
 }
