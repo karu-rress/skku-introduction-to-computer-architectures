@@ -90,6 +90,9 @@ uint32_t DataMemory::read(uint32_t addr) const {
     }
 
     uint32_t index{(addr - base_addr) / 4};
+
+    DEBUG_PRINT(format("Data memory read: 0x{:08x} -> 0x{:08x}", addr, mem[index]));
+
     return mem[index];
 }
 
@@ -100,6 +103,8 @@ void DataMemory::write(uint32_t addr, uint32_t value) {
 
     uint32_t index{(addr - base_addr) / 4};
     mem[index] = value;
+
+    DEBUG_PRINT(format("Data memory write: 0x{:08x} <- 0x{:08x}", addr, mem[index]));
 }
 
 void DataMemory::load_file(string_view file) {
@@ -116,9 +121,6 @@ void DataMemory::load_file(string_view file) {
 
     if (static_cast<size_t>(size) > mem_size)
         throw runtime_error(format("Data binary file size exceeds data memory size: {}", file));
-
-    /// TODO: is this necessary?
-    // std::fill(begin(mem), end(mem), 0xFFFFFFFF);
 
     if (size > 0) {
         fin.read(reinterpret_cast<char *>(mem.data()), size);
@@ -143,9 +145,10 @@ void Simulator::run() {
 
     // while count < max_instructions && there's remaining instruction to execute
     while (count < max_instructions) {
-        if (!step())
+        if (!step()) {
+            DEBUG_PRINT(format("No more instruction, current count: {}", count));
             break; // No more instruction to execute
-
+        }
         count++;
     }
 
@@ -224,7 +227,6 @@ Instruction Simulator::decode(uint32_t inst) {
 
                 imm = extract<24, 20>(inst); // lower imm is shamt
             }
-            //    type, ctrl, rd, rs1, rs2, imm
             return {opr, {.alu_op = 0b10, .alu_src = true, .reg_write = true}, rd, rs1, 0, imm};
         }
         else if (opcode == load) { // Only lw is valid in Project2

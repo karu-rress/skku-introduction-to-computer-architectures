@@ -50,6 +50,9 @@ for CASE in "${TEST_CASES[@]}"; do
     FIRST_DIFF_N=0
     
     for (( N=1; N<=MAX_N; N++ )); do
+        if (( N % 5 == 0 )); then
+            echo -n "."
+        fi
         if [ "$HAS_DATA" -eq 1 ]; then
             # 3개의 인자 (Inst, Data, N)
             if [ -n "$INPUT_DATA" ]; then

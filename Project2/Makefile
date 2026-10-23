@@ -4,6 +4,11 @@
 CXX = g++
 CXXFLAGS = -Wall -Wextra -std=c++20
 
+# Debug flag
+ifeq ($(DEBUG), 1)
+    CXXFLAGS += -DDEBUG
+endif
+
 # Executable file
 TARGET = riscv-sim
 

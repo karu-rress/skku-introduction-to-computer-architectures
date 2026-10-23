@@ -16,6 +16,19 @@
 #include <cstddef>
 #include <cstdint>
 
+// ============== Macros =============
+#ifdef DEBUG
+#include <source_location>
+#warning "NOTE: DEBUG mode is enabled."
+void DEBUG_PRINT(std::string_view msg, std::source_location loc = std::source_location::current()) {
+    std::cerr << "[" << loc.file_name() << ":" << loc.line() << "] " << msg << std::endl;
+}
+#else
+#define DEBUG_PRINT(msg) \
+    do {                      \
+    } while (0)
+#endif
+
 // ============ Constants ============
 // Supported instructions in Project2
 enum class InstType {
