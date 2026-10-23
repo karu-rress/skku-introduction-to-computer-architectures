@@ -13,9 +13,9 @@ The goal of project 2 is to implement an instruction simulator for a subset of R
   `x<register no.>: <32-bit hex value>`
 
 ## Simulator Specifications
-- Data memory: address range with **0x10000000 to 0x1000FFFF** (64KiB)
+- Data memory: address range with **`0x10000000` to `0x1000FFFF`** (64KiB)
   - After loading the data binary file, the remaining bytes are initialized to 0xFF.
-- Console I/O is performed at 0x20000000
+- Console I/O is performed at `0x20000000`
 
 ## Supported instructions
 - Arithmetic: `add`, `sub`, `addi`

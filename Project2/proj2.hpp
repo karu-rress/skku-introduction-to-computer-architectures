@@ -27,13 +27,13 @@ inline void DEBUG_PRINT(std::string_view msg, std::source_location loc = std::so
 }
 #else
 #define DEBUG_PRINT(msg) \
-    do {                      \
+    do {                 \
     } while (0)
 #endif
 
 // ============ Constants ============
 // Supported instructions in Project2
-enum class InstType {
+enum class InstType : int32_t {
     ADD,
     SUB,
     ADDI,
@@ -51,14 +51,14 @@ enum class InstType {
     SRA,
     SLT,
     SLTI,
-    AUIPC,
-    LUI,
-    JAL,
-    JALR,
     BEQ,
     BNE,
     BLT,
     BGE,
+    AUIPC,
+    LUI,
+    JAL,
+    JALR,
     LW,
     SW,
     UNKNOWN = -1,
@@ -141,6 +141,21 @@ constexpr int32_t extract_imm(uint32_t inst) {
         uint32_t imm_s{(extract<31, 25>(inst) << 5) | extract<11, 7>(inst)};
         return sign_extend<12>(imm_s);
     }
+}
+
+// convert uint32_t to int32_t
+[[nodiscard]] constexpr int32_t i32(uint32_t u) noexcept {
+    return static_cast<int32_t>(u);
+}
+
+// convert int32_t to uint32_t
+[[nodiscard]] constexpr uint32_t u32(int32_t i32) noexcept {
+    return static_cast<uint32_t>(i32);
+}
+
+// convert InstType to uint32_t
+[[nodiscard]] constexpr uint32_t i32(InstType inst) noexcept {
+    return static_cast<uint32_t>(inst);
 }
 
 #endif

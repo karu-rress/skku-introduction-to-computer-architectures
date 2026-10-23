@@ -20,6 +20,11 @@ using namespace std;
 
 // ================== CPU ==================
 
+void CPU::set_reg(uint32_t index, uint32_t value) {
+    if (index != 0) [[likely]] // Writing to x0 has no effect
+        regs[index] = value;
+}
+
 void CPU::dump_registers() const {
     for (size_t i{0}; i < regs.size(); i++) {
         cout << format("x{}: 0x{:08x}", i, regs[i]) << endl;
@@ -29,12 +34,11 @@ void CPU::dump_registers() const {
 // ================== Memory ==================
 
 uint32_t InstMemory::fetch(uint32_t pc) const {
-    if (uint32_t index = pc / 4; index < insts.size()) [[likely]] {
+    if (uint32_t index = pc / 4; index < insts.size()) [[likely]]
         return insts[index];
-    }
-    else [[unlikely]] {
+
+    else [[unlikely]]
         throw std::out_of_range(format("The PC value is out of range: 0x{:08x}", pc));
-    }
 }
 
 void InstMemory::load_file(string_view file) {
@@ -49,7 +53,7 @@ void InstMemory::load_file(string_view file) {
     if (size % 4 != 0)
         throw runtime_error(format("Instruction binary file size is not a multiple of 4: {}", file));
 
-    size_t num_insts{static_cast<size_t>(size / sizeof(uint32_t))};
+    size_t num_insts{static_cast<size_t>(size / 4)};
     insts.resize(num_insts);
 
     // Read the instruction binary as a whole
@@ -86,7 +90,7 @@ const uint8_t &DataMemory::operator[](uint32_t addr) const {
 
 uint32_t DataMemory::read(uint32_t addr) const {
     if (addr < base_addr || addr >= base_addr + mem_size) {
-        throw out_of_range(format("Data memory access out of range: 0x{:08x}", addr));
+        throw out_of_range(format("Data memory read out of range: 0x{:08x}", addr));
     }
 
     uint32_t index{(addr - base_addr) / 4};
@@ -98,7 +102,7 @@ uint32_t DataMemory::read(uint32_t addr) const {
 
 void DataMemory::write(uint32_t addr, uint32_t value) {
     if (addr < base_addr || addr >= base_addr + mem_size) {
-        throw out_of_range(format("Data memory access out of range: 0x{:08x}", addr));
+        throw out_of_range(format("Data memory write out of range: 0x{:08x}", addr));
     }
 
     uint32_t index{(addr - base_addr) / 4};
@@ -122,13 +126,13 @@ void DataMemory::load_file(string_view file) {
     if (static_cast<size_t>(size) > mem_size)
         throw runtime_error(format("Data binary file size exceeds data memory size: {}", file));
 
-    if (size > 0) {
-        fin.read(reinterpret_cast<char *>(mem.data()), size);
+    if (size == 0)
+        return;
 
-        if constexpr (endian::native != endian::little) {
-            for (size_t i{0}; i < static_cast<size_t>(size / sizeof(uint32_t)); i++) {
-                mem[i] = byteswap(mem[i]);
-            }
+    fin.read(reinterpret_cast<char *>(mem.data()), size);
+    if constexpr (endian::native != endian::little) {
+        for (size_t i{0}; i < static_cast<size_t>(size / sizeof(uint32_t)); i++) {
+            mem[i] = byteswap(mem[i]);
         }
     }
 }
@@ -141,42 +145,36 @@ void Simulator::init(string_view binary_file, string_view data_file) {
 }
 
 void Simulator::run() {
-    size_t count{};
-
-    // while count < max_instructions && there's remaining instruction to execute
-    while (count < max_instructions) {
+    for (size_t count{}; count < max_instructions; count++) {
         if (!step()) {
             DEBUG_PRINT(format("No more instruction, current count: {}", count));
-            break; // No more instruction to execute
+            break; // No more inst. to execute || Invalid inst.
         }
-        count++;
     }
 
+    // Print all registers after the simulation is finished
     cpu.dump_registers();
 }
 
 bool Simulator::step() {
     // 1. Instruction Fetch (Check if there's remaining instruction to execute)
     uint32_t pc{cpu.get_pc()};
-    if (!inst_mem.is_valid(pc)) [[unlikely]] {
+    if (!inst_mem.is_valid(pc)) [[unlikely]]
         return false; // No more instruction to execute
-    }
     uint32_t raw_inst{inst_mem.fetch(pc)};
 
     // 2. Instruction Decode
     Instruction inst{decode(raw_inst)};
-    if (inst.type == InstType::UNKNOWN) [[unlikely]] {
+    if (inst.type == InstType::UNKNOWN) [[unlikely]]
         return false; // Invalid instruction!
-    }
 
     // 3. Instruction Execute
     bool pc_changed{false};
     execute(inst, pc_changed);
 
     // 4. Update PC if branch/jump is not executed
-    if (!pc_changed) [[likely]] {
+    if (!pc_changed) [[likely]]
         cpu.increase_pc();
-    }
 
     return true;
 }
@@ -198,7 +196,7 @@ Instruction Simulator::decode(uint32_t inst) {
             opr = r_ops2[funct3];
 
         if (opr != InstType::UNKNOWN) [[likely]] // Check if the operation is valid
-            return {opr, {.alu_op = 0b10, .reg_write = true}, rd, rs1, rs2, 0};
+            return {opr, rd, rs1, rs2, 0};
         break;
     }
     case op_imm:
@@ -227,15 +225,15 @@ Instruction Simulator::decode(uint32_t inst) {
 
                 imm = extract<24, 20>(inst); // lower imm is shamt
             }
-            return {opr, {.alu_op = 0b10, .alu_src = true, .reg_write = true}, rd, rs1, 0, imm};
+            return {opr, rd, rs1, 0, imm, true};
         }
         else if (opcode == load) { // Only lw is valid in Project2
             if (funct3 == 0b010) [[likely]]
-                return {InstType::LW, {0b00, false, true, false, true, true, true}, rd, rs1, 0, imm};
+                return {InstType::LW, rd, rs1, 0, imm, true};
         }
         else if (opcode == jalr) {
             if (funct3 == 0b000) [[likely]] // Only funct3 == 0b000 is valid for jalr
-                return {InstType::JALR, {.alu_op = 0b00, .alu_src = true, .reg_write = true}, rd, rs1, 0, imm};
+                return {InstType::JALR, rd, rs1, 0, imm, true};
         }
         break;
     }
@@ -246,7 +244,7 @@ Instruction Simulator::decode(uint32_t inst) {
         int32_t imm{extract_imm<store>(inst)};
 
         if (funct3 == 0b010) [[likely]] {
-            return {InstType::SW, {.alu_op = 0b00, .mem_write = true, .alu_src = true}, 0, rs1, rs2, imm};
+            return {InstType::SW, 0, rs1, rs2, imm, true};
         }
         break;
     }
@@ -257,23 +255,23 @@ Instruction Simulator::decode(uint32_t inst) {
         int32_t imm{extract_imm<branch>(inst)};
 
         if (auto opr{branch_ops[funct3]}; opr != InstType::UNKNOWN) [[likely]] {
-            return {opr, {.alu_op = 0b01, .branch = true}, 0, rs1, rs2, imm};
+            return {opr, 0, rs1, rs2, imm};
         }
         break;
     }
     case lui:
     case auipc: { // U-format instructions (lui, auipc)
         uint32_t rd{extract<11, 7>(inst)};
-        int32_t imm{static_cast<int32_t>(inst & 0xFFFFF000)};
+        int32_t imm{i32(inst & 0xFFFFF000)};
 
         InstType opr{opcode == lui ? InstType::LUI : InstType::AUIPC};
-        return {opr, {.alu_op = 0b00, .alu_src = true, .reg_write = true}, rd, 0, 0, imm};
+        return {opr, rd, 0, 0, imm, true};
     }
     case jal: { // UJ-format instruction (jal)
         uint32_t rd{extract<11, 7>(inst)};
         int32_t imm{extract_imm<jal>(inst)};
 
-        return {InstType::JAL, {.reg_write = true}, rd, 0, 0, imm};
+        return {InstType::JAL, rd, 0, 0, imm};
     }
     default:
         break;
@@ -284,42 +282,40 @@ Instruction Simulator::decode(uint32_t inst) {
 
 namespace {
     using alu_func_t = uint32_t (*)(uint32_t, uint32_t);
-    auto add_ = [](uint32_t a, uint32_t b) { return a + b; };
-    auto sub_ = [](uint32_t a, uint32_t b) { return a - b; };
-    auto and_ = [](uint32_t a, uint32_t b) { return a & b; };
-    auto or_ = [](uint32_t a, uint32_t b) { return a | b; };
-    auto xor_ = [](uint32_t a, uint32_t b) { return a ^ b; };
-    /// TODO: imm이 들어왔는데 b > 32면 오류 아닌가..
-    auto sll_ = [](uint32_t a, uint32_t b) { return a << (b & 0x1F); };
-    auto srl_ = [](uint32_t a, uint32_t b) { return a >> (b & 0x1F); };
-    auto sra_ = [](uint32_t a, uint32_t b) { return static_cast<uint32_t>(static_cast<int32_t>(a) >> (b & 0x1F)); };
-    auto slt_ = [](uint32_t a, uint32_t b) { return static_cast<int32_t>(a) < static_cast<int32_t>(b) ? 1u : 0u; };
+    const alu_func_t add_ = [](uint32_t a, uint32_t b) { return a + b; };
+    const alu_func_t sub_ = [](uint32_t a, uint32_t b) { return a - b; };
+    const alu_func_t and_ = [](uint32_t a, uint32_t b) { return a & b; };
+    const alu_func_t or_ = [](uint32_t a, uint32_t b) { return a | b; };
+    const alu_func_t xor_ = [](uint32_t a, uint32_t b) { return a ^ b; };
+    const alu_func_t sll_ = [](uint32_t a, uint32_t b) { return a << (b & 0x1F); };
+    const alu_func_t srl_ = [](uint32_t a, uint32_t b) { return a >> (b & 0x1F); };
+    const alu_func_t sra_ = [](uint32_t a, uint32_t b) { return u32(i32(a) >> (b & 0x1F)); };
+    const alu_func_t slt_ = [](uint32_t a, uint32_t b) { return i32(a) < i32(b) ? 1u : 0u; };
 
     using branch_func_t = bool (*)(uint32_t, uint32_t);
-    auto beq_ = [](uint32_t a, uint32_t b) { return a == b; };
-    auto bne_ = [](uint32_t a, uint32_t b) { return a != b; };
-    auto blt_ = [](uint32_t a, uint32_t b) { return static_cast<int32_t>(a) < static_cast<int32_t>(b); };
-    auto bge_ = [](uint32_t a, uint32_t b) { return static_cast<int32_t>(a) >= static_cast<int32_t>(b); };
+    const branch_func_t beq_ = [](uint32_t a, uint32_t b) { return a == b; };
+    const branch_func_t bne_ = [](uint32_t a, uint32_t b) { return a != b; };
+    const branch_func_t blt_ = [](uint32_t a, uint32_t b) { return i32(a) < i32(b); };
+    const branch_func_t bge_ = [](uint32_t a, uint32_t b) { return i32(a) >= i32(b); };
 }
 
 void Simulator::execute(const Instruction &inst, bool &pc_changed) {
-    pc_changed = false;
+    using enum InstType;
 
+    pc_changed = false;
     uint32_t operand1{cpu.get_reg(inst.rs1)};
     uint32_t operand2{cpu.get_reg(inst.rs2)};
-    uint32_t alu_op2{inst.ctrl.alu_src ? static_cast<uint32_t>(inst.imm) : operand2};
+    uint32_t alu_op2{inst.alu_src ? u32(inst.imm) : operand2};
 
-    if (inst.type <= InstType::SLTI) {
-        // Arithmetic & Logics
-        static array<alu_func_t, 18> alu_ops{add_, sub_, add_, and_, or_, xor_, and_, or_, xor_, sll_, srl_, sra_, sll_, srl_, sra_, slt_, slt_};
-        cpu.set_reg(inst.rd, alu_ops[(int)inst.type](operand1, alu_op2));
+    if (inst.type <= SLTI) { // Arithmetic & Logics
+        static array alu_ops{add_, sub_, add_, and_, or_, xor_, and_, or_, xor_, sll_, srl_, sra_, sll_, srl_, sra_, slt_, slt_};
+        cpu.set_reg(inst.rd, alu_ops[i32(inst.type)](operand1, alu_op2));
         return;
     }
-    if (inst.type >= InstType::BEQ && inst.type <= InstType::BGE) {
-        // Branches
-        static array<branch_func_t, 4> branch_ops{beq_, bne_, blt_, bge_};
-        if (branch_ops[(int)inst.type - (int)InstType::BEQ](operand1, operand2)) {
-            cpu.set_pc(cpu.get_pc() + static_cast<uint32_t>(inst.imm));
+    if (inst.type >= BEQ && inst.type <= BGE) { // Branches
+        static array branch_ops{beq_, bne_, blt_, bge_};
+        if (branch_ops[i32(inst.type) - i32(BEQ)](operand1, operand2)) {
+            cpu.set_pc(cpu.get_pc() + u32(inst.imm));
             pc_changed = true;
         }
         return;
@@ -327,19 +323,19 @@ void Simulator::execute(const Instruction &inst, bool &pc_changed) {
     switch (inst.type) {
     // Load immediates
     case InstType::AUIPC:
-        cpu.set_reg(inst.rd, cpu.get_pc() + static_cast<uint32_t>(inst.imm));
+        cpu.set_reg(inst.rd, cpu.get_pc() + u32(inst.imm));
         break;
     case InstType::LUI:
-        cpu.set_reg(inst.rd, static_cast<uint32_t>(inst.imm));
+        cpu.set_reg(inst.rd, u32(inst.imm));
         break;
     // Jumps
     case InstType::JAL:
         cpu.set_reg(inst.rd, cpu.get_pc() + 4);
-        cpu.set_pc(cpu.get_pc() + static_cast<uint32_t>(inst.imm));
+        cpu.set_pc(cpu.get_pc() + u32(inst.imm));
         pc_changed = true;
         break;
     case InstType::JALR: {
-        uint32_t target_pc = (operand1 + static_cast<uint32_t>(inst.imm)) & ~1U; // Mask the LSB to 0
+        uint32_t target_pc = (operand1 + u32(inst.imm)) & ~1U; // Mask the LSB to 0
         cpu.set_reg(inst.rd, cpu.get_pc() + 4);
         cpu.set_pc(target_pc);
         pc_changed = true;
@@ -347,11 +343,11 @@ void Simulator::execute(const Instruction &inst, bool &pc_changed) {
     }
     // Memory & stdio
     case InstType::LW: {
-        uint32_t target{operand1 + static_cast<uint32_t>(inst.imm)};
+        uint32_t target{operand1 + u32(inst.imm)};
         if (target == 0x20000000) { // stdin
             int32_t input_val{0};
             cin >> input_val;
-            cpu.set_reg(inst.rd, static_cast<uint32_t>(input_val));
+            cpu.set_reg(inst.rd, u32(input_val));
         }
         else {
             cpu.set_reg(inst.rd, data_mem.read(target));
@@ -359,7 +355,7 @@ void Simulator::execute(const Instruction &inst, bool &pc_changed) {
         break;
     }
     case InstType::SW: {
-        uint32_t target{operand1 + static_cast<uint32_t>(inst.imm)};
+        uint32_t target{operand1 + u32(inst.imm)};
         if (target == 0x20000000) { // stdout the low 8 bits
             char value_8bit = static_cast<char>(operand2 & 0xFF);
             cout << value_8bit;

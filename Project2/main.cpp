@@ -10,12 +10,12 @@
  *
  */
 
-#include "proj2.hpp"
-#include "simulator.h"
-
 #include <format>
 #include <iostream>
 #include <string>
+
+#include "proj2.hpp"
+#include "simulator.h"
 
 using namespace std;
 

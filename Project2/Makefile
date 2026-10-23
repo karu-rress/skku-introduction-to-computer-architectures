@@ -4,7 +4,7 @@
 CXX = g++
 CXXFLAGS = -Wall -Wextra -std=c++20
 
-# Debug flag
+# Debug flag. To use this, run `make DEBUG=1` to enable debug mode.
 ifeq ($(DEBUG), 1)
     CXXFLAGS += -DDEBUG
 endif

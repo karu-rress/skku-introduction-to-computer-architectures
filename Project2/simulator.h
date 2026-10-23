@@ -19,27 +19,18 @@
 
 // =============== Structs =================
 
-struct ControlSignals {
-    uint8_t alu_op{0};
-    bool branch{false};
-    bool mem_read{false};
-    bool mem_write{false};
-    bool mem_to_reg{false};
-    bool alu_src{false};
-    bool reg_write{false};
-};
-
 /// @brief Represents a RISC-V instruction
 /// @note If `type` is `InstType::UNKNOWN`, all the other fields are invalid.
 struct Instruction {
     InstType type{InstType::UNKNOWN};
-    ControlSignals ctrl;
     uint32_t rd; // Destination register
     uint32_t rs1; // Source register 1
     uint32_t rs2; // Source register 2
     int32_t imm; // Immediate value
 
-    [[deprecated("Is this required?")]] uint32_t raw; // Raw instruction value
+    // It's better to have separated ControlSignals struct,
+    // but we only use the ALUSrc, so place it here.
+    bool alu_src{false};
 };
 
 // ================ Classes ================
@@ -70,10 +61,7 @@ public:
     /// @param index The index of the register
     /// @param value The new value of the register
     /// @note If `index` is 0, it does nothing
-    void set_reg(uint32_t index, uint32_t value) {
-        if (index != 0) [[likely]] // Writing to x0 has no effect
-            regs[index] = value;
-    }
+    void set_reg(uint32_t index, uint32_t value);
 
     /// @brief Dumps the values of all registers to stdout
     /// @note This should be called when the simuulation is finished
@@ -116,17 +104,13 @@ private:
     std::vector<uint32_t> insts;
 };
 
+/// @brief Simulates the data memory
 class DataMemory {
 public:
-    /// @brief Returns a reference to the byte at the given address
-    /// @param addr The address to access (0x10000000 ~ 0x1000FFFF)
-    /// @return A reference to the byte at the given address
-    [[deprecated("Is this required?")]] uint8_t &operator[](uint32_t addr);
-
-    /// @brief Returns a const reference to the byte at the given address
-    /// @param addr The address to access (0x10000000 ~ 0x1000FFFF)
-    /// @return A const reference to the byte at the given address
-    [[deprecated("Is this required?")]] const uint8_t &operator[](uint32_t addr) const;
+    // operator[] is provided for byte-level access,
+    // but it's not recommended to use it for word-level access.
+    [[deprecated("NOT recommended")]] uint8_t &operator[](uint32_t addr);
+    [[deprecated("NOT recommended")]] const uint8_t &operator[](uint32_t addr) const;
 
     /// @brief Reads a 32-bit word from the given address
     /// @param addr The address to read from (0x10000000 ~ 0x1000FFFF)
@@ -152,6 +136,7 @@ private:
     std::vector<uint32_t> mem = std::vector<uint32_t>(mem_size / 4, 0xFFFFFFFF);
 };
 
+/// @brief Simulates a RISC-V System
 class Simulator {
 public:
     explicit Simulator(size_t max_inst)
@@ -170,7 +155,7 @@ private:
     InstMemory inst_mem;
     DataMemory data_mem;
 
-    size_t max_instructions;
+    const size_t max_instructions;
 
     /// @brief Runs a single step (IF -> ID -> EX)
     /// @return true if the simulation should continue, false otherwise
