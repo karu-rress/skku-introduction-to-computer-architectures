@@ -18,7 +18,10 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-main.o: main.cpp proj1.hpp
+main.o: main.cpp proj2.hpp
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+simulator.o: simulator.cpp proj2.hpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:

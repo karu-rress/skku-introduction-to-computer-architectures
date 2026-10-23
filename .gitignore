@@ -5,3 +5,8 @@ Notice/
 
 # Temporary files
 tmp/
+
+# binary files
+*.bin
+*.o
+riscv-sim

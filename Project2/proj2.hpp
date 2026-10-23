@@ -13,6 +13,7 @@
 #define _PROJ2_HPP_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 // ============ Constants ============

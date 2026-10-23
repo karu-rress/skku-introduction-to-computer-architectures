@@ -89,16 +89,6 @@ uint32_t DataMemory::read(uint32_t addr) const {
         throw out_of_range(format("Data memory access out of range: 0x{:08x}", addr));
     }
 
-    uint32_t offset{addr - base_addr};
-    uint32_t index{offset / 4};
-    return mem[index];
-}
-
-uint32_t DataMemory::read(uint32_t addr) const {
-    if (addr < base_addr || addr >= base_addr + mem_size) {
-        throw out_of_range(format("Data memory access out of range: 0x{:08x}", addr));
-    }
-
     uint32_t index{(addr - base_addr) / 4};
     return mem[index];
 }
@@ -149,7 +139,7 @@ void Simulator::init(string_view binary_file, string_view data_file) {
 }
 
 void Simulator::run() {
-    size_t count;
+    size_t count{};
 
     // while count < max_instructions && there's remaining instruction to execute
     while (count < max_instructions) {
@@ -315,15 +305,12 @@ void Simulator::execute(const Instruction &inst, bool &pc_changed) {
 
     uint32_t operand1{cpu.get_reg(inst.rs1)};
     uint32_t operand2{cpu.get_reg(inst.rs2)};
-    if (inst.ctrl.alu_src) {
-        // ALU doesn't care about the sign
-        operand2 = static_cast<uint32_t>(inst.imm);
-    }
+    uint32_t alu_op2{inst.ctrl.alu_src ? static_cast<uint32_t>(inst.imm) : operand2};
 
     if (inst.type <= InstType::SLTI) {
         // Arithmetic & Logics
         static array<alu_func_t, 18> alu_ops{add_, sub_, add_, and_, or_, xor_, and_, or_, xor_, sll_, srl_, sra_, sll_, srl_, sra_, slt_, slt_};
-        cpu.set_reg(inst.rd, alu_ops[(int)inst.type](operand1, operand2));
+        cpu.set_reg(inst.rd, alu_ops[(int)inst.type](operand1, alu_op2));
         return;
     }
     if (inst.type >= InstType::BEQ && inst.type <= InstType::BGE) {

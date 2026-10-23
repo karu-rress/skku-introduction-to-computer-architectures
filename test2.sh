@@ -87,7 +87,7 @@ for CASE in "${TEST_CASES[@]}"; do
         # Mismatch 상세 내용 보여주기
         echo "   --------------------------------------------------"
         echo "   [Diff at Test Case ${ID}, N = ${FIRST_DIFF_N}]"
-        diff -u "$MY_OUT" "$REF_OUT" | head -n 20
+        diff -y "$MY_OUT" "$REF_OUT"
         echo "   --------------------------------------------------"
     fi
 done
