@@ -10,10 +10,10 @@ The goal of project 1 is to write a program that reads RISC-V machine code from 
 
 ## Output Format
 - Uses lowercase (add, sub, sw, ...)
-- Use register numbers, not aliases (x0, x1, x20, ...)
-- Use one space after the instruction name
-- Separate operands with a comma and one space
-- Use `offset(register)` with no spaces
+- Uses register numbers, not aliases (x0, x1, x20, ...)
+- Uses one space after the instruction name
+- Separates operands with a comma and one space
+- Uses `offset(register)` with no spaces
 - Immediate and address offsets are signed decimal integers
 
 ## Supported instructions
