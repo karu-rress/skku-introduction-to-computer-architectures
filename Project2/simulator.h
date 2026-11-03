@@ -15,6 +15,7 @@
 #include "proj2.hpp"
 
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 // =============== Structs =================
@@ -40,14 +41,14 @@ class CPU {
 public:
     /// @brief Returns the current PC value
     /// @return The current PC value
-    uint32_t get_pc() const { return pc; }
+    uint32_t get_pc() const noexcept { return pc; }
 
     /// @brief Increases the PC value by 4
-    void increase_pc() { pc += 4; }
+    void increase_pc() noexcept { pc += 4; }
 
     /// @brief Sets the PC value
     /// @param value The new PC value
-    void set_pc(uint32_t value) { pc = value; }
+    void set_pc(uint32_t value) noexcept { pc = value; }
 
     // The operator [] is not provided for CPU,
     // as one may accidentally write to x0
@@ -55,7 +56,7 @@ public:
     /// @brief Returns the value of the register at the given index
     /// @param index The index of the register
     /// @return The value of the register
-    uint32_t get_reg(uint32_t index) const { return regs[index]; }
+    uint32_t get_reg(uint32_t index) const { return regs.at(index); }
 
     /// @brief Sets the value of the register at the given index
     /// @param index The index of the register
@@ -88,11 +89,11 @@ public:
     /// @brief Check if the given PC is valid address
     /// @param pc The program counter value
     /// @return true if the PC is valid, false otherwise
-    bool is_valid(uint32_t pc) const { return pc / 4 < insts.size(); }
+    bool is_valid(uint32_t pc) const noexcept { return pc / 4 < insts.size(); }
 
     /// @brief Returns the size of the instruction memory
     /// @return The number of instructions in the memory
-    inline size_t size() const { return insts.size(); }
+    inline size_t size() const noexcept { return insts.size(); }
 
     /// @brief Loads the instruction binary file into memory
     /// @param file The path to the instruction binary file

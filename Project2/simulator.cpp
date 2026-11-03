@@ -11,6 +11,7 @@
 
 #include "simulator.h"
 
+#include <bit>
 #include <format>
 #include <fstream>
 #include <functional>
@@ -22,11 +23,11 @@ using namespace std;
 
 void CPU::set_reg(uint32_t index, uint32_t value) {
     if (index != 0) [[likely]] // Writing to x0 has no effect
-        regs[index] = value;
+        regs.at(index) = value;
 }
 
 void CPU::dump_registers() const {
-    for (size_t i{0}; i < regs.size(); i++) {
+    for (size_t i{}; i < regs.size(); i++) {
         cout << format("x{}: 0x{:08x}", i, regs[i]) << endl;
     }
 }
@@ -68,7 +69,7 @@ void InstMemory::load_file(string_view file) {
 
 uint8_t &DataMemory::operator[](uint32_t addr) {
     // Check if the address is valid (0x10000000 ~ 0x1000FFFF)
-    if (addr < base_addr || addr >= base_addr + mem_size) {
+    if (addr < base_addr || addr - base_addr > mem_size - 4) {
         throw out_of_range(format("Data memory access out of range: 0x{:08x}", addr));
     }
 
@@ -79,36 +80,54 @@ uint8_t &DataMemory::operator[](uint32_t addr) {
 }
 
 const uint8_t &DataMemory::operator[](uint32_t addr) const {
-    if (addr < base_addr || addr >= base_addr + mem_size) {
+    if (addr < base_addr || addr - base_addr > mem_size - 4) {
         throw out_of_range(format("Data memory access out of range: 0x{:08x}", addr));
     }
 
     uint32_t offset{addr - base_addr};
     const uint8_t *byte_cptr{reinterpret_cast<const uint8_t *>(mem.data())};
+
     return byte_cptr[offset];
 }
 
 uint32_t DataMemory::read(uint32_t addr) const {
-    if (addr < base_addr || addr >= base_addr + mem_size) {
+    uint32_t offset{addr - base_addr};
+    if (addr < base_addr || offset > mem_size - 4) {
         throw out_of_range(format("Data memory read out of range: 0x{:08x}", addr));
     }
 
-    uint32_t index{(addr - base_addr) / 4};
+    // Maybe addr is not aligned to 4 bytes
+    uint32_t index{offset / 4};
+    uint32_t shift{(offset % 4) * 8};
 
-    DEBUG_PRINT(format("Data memory read: 0x{:08x} -> 0x{:08x}", addr, mem[index]));
+    uint32_t word1{mem[index]};
 
-    return mem[index];
+    if (shift == 0) [[likely]]
+        return word1; // OK, aligned.
+
+    uint32_t word2{mem[index + 1]};
+    return (word1 >> shift) | (word2 << (32 - shift));
 }
 
 void DataMemory::write(uint32_t addr, uint32_t value) {
-    if (addr < base_addr || addr >= base_addr + mem_size) {
+    uint32_t offset{addr - base_addr};
+    if (addr < base_addr || offset > mem_size - 4) {
         throw out_of_range(format("Data memory write out of range: 0x{:08x}", addr));
     }
 
-    uint32_t index{(addr - base_addr) / 4};
-    mem[index] = value;
+    uint32_t index{offset / 4};
+    uint32_t shift{(offset % 4) * 8};
 
-    DEBUG_PRINT(format("Data memory write: 0x{:08x} <- 0x{:08x}", addr, mem[index]));
+    if (shift == 0) [[likely]] {
+        mem[index] = value; // OK, aligned.
+        return;
+    }
+
+    uint32_t mask1{0xFFFF'FFFFU << shift};
+    uint32_t mask2{(1u << shift) - 1};
+
+    mem[index] = (mem[index] & ~mask1) | (value << shift);
+    mem[index + 1] = (mem[index + 1] & ~mask2) | (value >> (32 - shift));
 }
 
 void DataMemory::load_file(string_view file) {

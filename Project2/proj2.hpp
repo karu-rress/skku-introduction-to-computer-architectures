@@ -100,25 +100,24 @@ namespace {
 }
 #endif
 
-// Starting from C++20, we can simply use >> operator to sign-extend.
-// However, for the clearity, using separated function here.
+// We used additional sign_extend logic for Project0,
+// but as we use C++20, we can simplify the logic.
 template <int bits>
-constexpr int32_t sign_extend(uint32_t value) {
+constexpr int32_t sign_extend(uint32_t value) noexcept {
     static_assert(bits > 0 && bits <= 32, "Invalid bit width for sign extension");
 
-    struct helper {
-        helper(uint32_t u)
-            : x{static_cast<int32_t>(u)} { }
-        operator int32_t() const { return x; }
-        int32_t x : bits;
-    };
-
-    return helper{value};
+    if constexpr (bits == 32) {
+        return static_cast<int32_t>(value);
+    }
+    else {
+        constexpr int shift = 32 - bits;
+        return static_cast<int32_t>(value << shift) >> shift;
+    }
 }
 
 // extract the bits of the range [low, high] from the instruction
 template <size_t high, size_t low>
-constexpr uint32_t extract(uint32_t inst) {
+constexpr uint32_t extract(uint32_t inst) noexcept {
     static_assert(high >= low && high < 32, "Invalid bit range for extraction");
     constexpr uint32_t mask = (1ULL << (high - low + 1)) - 1; // prevent overflow
     return (inst >> low) & mask;
@@ -126,7 +125,7 @@ constexpr uint32_t extract(uint32_t inst) {
 
 // extract the immediate value from the instruction
 template <opcode_t op>
-constexpr int32_t extract_imm(uint32_t inst) {
+constexpr int32_t extract_imm(uint32_t inst) noexcept {
     static_assert(op == opcode_t::branch || op == opcode_t::jal || op == opcode_t::store);
 
     if constexpr (op == opcode_t::branch) {

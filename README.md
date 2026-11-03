@@ -27,3 +27,7 @@
     <td><b>취득평점</b></td><td>-</td>
   </tr>
 </table>
+
+## Projects
+- [Project 1](/Project1/README.md): RISC-V Disassembly
+- [Project 2](/Project2/README.md): Single-cycle RISC-V CPU Simulator
