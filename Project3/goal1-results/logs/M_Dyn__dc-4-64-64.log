@@ -1,0 +1,15 @@
+COMMAND: /home/s24315774/caproj/Project3/build/spike --dc=4:64:64 /home/swe3005/2026f/proj3/pk /home/swe3005/2026f/proj3/bench/M_Dyn.elf
+RETURN CODE: 0
+
+===== STDOUT =====
+bbl loader
+D$ Bytes Read:            3161461
+D$ Bytes Written:         35660000
+D$ Read Accesses:         408590
+D$ Write Accesses:        4466045
+D$ Read Misses:           18433
+D$ Write Misses:          301280
+D$ Writebacks:            312495
+D$ Miss Rate:             6.559%
+
+===== STDERR =====

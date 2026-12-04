@@ -1,0 +1,15 @@
+COMMAND: /home/s24315774/caproj/Project3/build/spike --dc=1:256:64 /home/swe3005/2026f/proj3/pk /home/swe3005/2026f/proj3/bench/CCm.elf
+RETURN CODE: 0
+
+===== STDOUT =====
+bbl loader
+D$ Bytes Read:            413525
+D$ Bytes Written:         138696
+D$ Read Accesses:         54854
+D$ Write Accesses:        20223
+D$ Read Misses:           120
+D$ Write Misses:          1043
+D$ Writebacks:            876
+D$ Miss Rate:             1.549%
+
+===== STDERR =====

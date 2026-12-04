@@ -1,0 +1,15 @@
+COMMAND: /home/s24315774/caproj/Project3/build/spike --dc=64:4:64 /home/swe3005/2026f/proj3/pk /home/swe3005/2026f/proj3/bench/MCS.elf
+RETURN CODE: 0
+
+===== STDOUT =====
+bbl loader
+D$ Bytes Read:            468449
+D$ Bytes Written:         1126512
+D$ Read Accesses:         61880
+D$ Write Accesses:        181735
+D$ Read Misses:           742
+D$ Write Misses:          71991
+D$ Writebacks:            72127
+D$ Miss Rate:             29.856%
+
+===== STDERR =====

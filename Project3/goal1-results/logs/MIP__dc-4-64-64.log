@@ -1,0 +1,15 @@
+COMMAND: /home/s24315774/caproj/Project3/build/spike --dc=4:64:64 /home/swe3005/2026f/proj3/pk /home/swe3005/2026f/proj3/bench/MIP.elf
+RETURN CODE: 0
+
+===== STDOUT =====
+bbl loader
+D$ Bytes Read:            524277
+D$ Bytes Written:         170382
+D$ Read Accesses:         68734
+D$ Write Accesses:        21677
+D$ Read Misses:           193
+D$ Write Misses:          1527
+D$ Writebacks:            1392
+D$ Miss Rate:             1.902%
+
+===== STDERR =====
