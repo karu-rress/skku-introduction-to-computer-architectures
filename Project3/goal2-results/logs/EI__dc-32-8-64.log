@@ -1,0 +1,15 @@
+COMMAND: /home/s24315774/caproj/Project3/build/spike --dc=32:8:64 /home/swe3005/2026f/proj3/pk /home/swe3005/2026f/proj3/bench/EI.elf
+RETURN CODE: 0
+
+===== STDOUT =====
+bbl loader
+D$ Bytes Read:            414147
+D$ Bytes Written:         138647
+D$ Read Accesses:         54930
+D$ Write Accesses:        21266
+D$ Read Misses:           75
+D$ Write Misses:          1014
+D$ Writebacks:            809
+D$ Miss Rate:             1.429%
+
+===== STDERR =====

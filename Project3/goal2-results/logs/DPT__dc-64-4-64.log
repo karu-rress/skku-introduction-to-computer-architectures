@@ -1,0 +1,15 @@
+COMMAND: /home/s24315774/caproj/Project3/build/spike --dc=64:4:64 /home/swe3005/2026f/proj3/pk /home/swe3005/2026f/proj3/bench/DPT.elf
+RETURN CODE: 0
+
+===== STDOUT =====
+bbl loader
+D$ Bytes Read:            455305
+D$ Bytes Written:         177166
+D$ Read Accesses:         62136
+D$ Write Accesses:        24552
+D$ Read Misses:           109
+D$ Write Misses:          1233
+D$ Writebacks:            1026
+D$ Miss Rate:             1.548%
+
+===== STDERR =====
