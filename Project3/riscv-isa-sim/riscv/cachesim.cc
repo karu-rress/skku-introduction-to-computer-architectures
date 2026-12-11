@@ -150,7 +150,7 @@ uint64_t cache_sim_t::victimize(uint64_t addr) {
 
     // Step 1. Check for invalid lines
     for (size_t i{}; i < ways; i++) {
-        if (size_t cand{base + i}; tags[cand] & VALID == 0) {
+        if (size_t cand{base + i}; (tags[cand] & VALID) == 0) {
             victim_idx = cand;
             found_invalid = true;
             break;
