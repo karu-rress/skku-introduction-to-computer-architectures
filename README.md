@@ -44,3 +44,6 @@ Each project directory contains its own source code and README with project-spec
 ├── submit.sh       // Submission script
 └── test2.sh        // Test script for Project 2
 ```
+
+## Acknowledgements
+- Spike RISC-V Simulator [v1.1.0](https://github.com/riscv-software-src/riscv-isa-sim/tree/v1.1.0)
