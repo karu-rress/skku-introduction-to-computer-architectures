@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Run Goal 1 cache experiments for the Spike RISC-V simulator.
+"""Run cache experiments for the Spike RISC-V simulator.
 
 Expected project layout:
     proj3/
     ├── build/spike
     ├── riscv-isa-sim/
-    └── run_goal1.py
+    └── run.py
 
 The script runs all 40 applications with all 9 cache configurations,
 records each run, and creates riscv-isa-sim/goal1.txt when all runs succeed.
@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Iterable, Optional
 
 
 APPLICATIONS = [
@@ -58,8 +58,8 @@ CSV_FIELDS = [
     "log_file",
 ]
 
-ResultKey = Tuple[str, int, int, int]
-ResultRow = Dict[str, str]
+ResultKey = tuple[str, int, int, int]
+ResultRow = dict[str, str]
 
 
 def parse_args() -> argparse.Namespace:
@@ -92,10 +92,10 @@ def parse_args() -> argparse.Namespace:
         help="Directory for CSV results and per-run logs.",
     )
     parser.add_argument(
-        "--goal1-file",
+        "--output-file",
         type=Path,
         default=project_dir / "riscv-isa-sim" / "goal1.txt",
-        help="Destination of the final goal1.txt.",
+        help="Destination of the final goal txt file.",
     )
     parser.add_argument(
         "--limit",
@@ -121,14 +121,14 @@ def expand_path(path: Path) -> Path:
     return path.expanduser().resolve()
 
 
-def all_jobs() -> Iterable[Tuple[str, int, int, int]]:
+def all_jobs() -> Iterable[tuple[str, int, int, int]]:
     for app in APPLICATIONS:
         for sets, ways, block_size in CONFIGURATIONS:
             yield app, sets, ways, block_size
 
 
-def load_previous_results(csv_path: Path) -> Dict[ResultKey, ResultRow]:
-    results: Dict[ResultKey, ResultRow] = {}
+def load_previous_results(csv_path: Path) -> dict[ResultKey, ResultRow]:
+    results: dict[ResultKey, ResultRow] = {}
     if not csv_path.exists():
         return results
 
@@ -153,7 +153,7 @@ def load_previous_results(csv_path: Path) -> Dict[ResultKey, ResultRow]:
     return results
 
 
-def save_results(csv_path: Path, results: Dict[ResultKey, ResultRow]) -> None:
+def save_results(csv_path: Path, results: dict[ResultKey, ResultRow]) -> None:
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = csv_path.with_suffix(csv_path.suffix + ".tmp")
 
@@ -279,7 +279,7 @@ def run_one(
         )
 
 
-def write_goal1(goal1_file: Path, results: Dict[ResultKey, ResultRow]) -> None:
+def write_goal1(goal1_file: Path, results: dict[ResultKey, ResultRow]) -> None:
     lines = []
     for app in APPLICATIONS:
         candidates = []
