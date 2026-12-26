@@ -10,7 +10,7 @@ This repository contains assignments for the **[SWE3005] Introduction to Compute
 | **Institution** | Sungkyunkwan University |
 | **Department** | Dept. of Computer Science and Engineering |
 | **Semester** | Fall 2026 |
-| **Grade** | - |
+| **Grade** | A+ |
 
 ## Projects
 
